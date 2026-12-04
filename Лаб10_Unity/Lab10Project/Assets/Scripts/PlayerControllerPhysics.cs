@@ -13,7 +13,13 @@ public class PlayerControllerPhysics : MonoBehaviour
     {
         float horizontal = Input.GetAxis("Horizontal");
         float vertical = Input.GetAxis("Vertical");
-        rb.velocity = new Vector2(horizontal, vertical) * moveSpeed;
+        // Задание 1: ускорение при зажатом Shift
+        float speed = moveSpeed;
+        if (Input.GetKey(KeyCode.LeftShift))
+        {
+            speed = moveSpeed * 2;
+        }
+        rb.linearVelocity = new Vector2(horizontal, vertical) * speed;
         if (Input.GetKey(KeyCode.Q))
         {
             transform.Rotate(0, 0, rotateSpeed * Time.deltaTime);

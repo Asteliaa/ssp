@@ -73,11 +73,11 @@ class P
         var pp = new PlayerControllerPhysics();
         Call(pp, "Start"); Call(pp, "Update");
         var rb = pp.GetComponent<Rigidbody2D>();
-        Check("Задание 3: rb.velocity = (5; -5)",
-            rb.velocity.x == 5f && rb.velocity.y == -5f, "velocity=(" + rb.velocity.x + "; " + rb.velocity.y + ")");
+        Check("Задание 3: rb.linearVelocity = (5; -5)",
+            rb.linearVelocity.x == 5f && rb.linearVelocity.y == -5f, "velocity=(" + rb.linearVelocity.x + "; " + rb.linearVelocity.y + ")");
         Reset(); Call(pp, "Update");
         Check("Задание 3: остановка при отпускании клавиш",
-            rb.velocity.x == 0f && rb.velocity.y == 0f, "velocity=(" + rb.velocity.x + "; " + rb.velocity.y + ")");
+            rb.linearVelocity.x == 0f && rb.linearVelocity.y == 0f, "velocity=(" + rb.linearVelocity.x + "; " + rb.linearVelocity.y + ")");
 
         Console.WriteLine(fail == 0 ? "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ" : "ОШИБОК: " + fail);
     }

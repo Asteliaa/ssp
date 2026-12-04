@@ -7,6 +7,6 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="UnityStub.cs;Program.cs;..\Assets\Scripts\*.cs" />
+    <Compile Include="UnityStub.cs;Program.cs;..\Lab10Project\Assets\Scripts\*.cs" />
   </ItemGroup>
 </Project>

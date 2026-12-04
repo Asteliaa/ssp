@@ -36,7 +36,7 @@ namespace UnityEngine
         }
         public void Rotate(float x, float y, float z) { angleZ += z; }
     }
-    public class Rigidbody2D { public Vector2 velocity; }
+    public class Rigidbody2D { public Vector2 linearVelocity; }
     public enum KeyCode { Q, E, LeftShift }
     public static class Time { public static float deltaTime = 0.02f; }
     public static class Input

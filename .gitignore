@@ -20,3 +20,9 @@ Thumbs.db
 ~$*
 __pycache__/
 *.before-*
+
+# Unity (кэш и локальные настройки)
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]serSettings/
