@@ -1,160 +1,81 @@
-﻿using OllamaClient;
-using OllamaClient.Agents;
+﻿using System.Text;
+using OllamaClient;
 
 class Program
 {
-    static async Task Main(string[] args)
+    // Один пункт меню: номер задания из методички
+    record Item(string Key, string Title, Func<Task> Run);
+
+    static readonly Item[] Items =
     {
-        Console.WriteLine("========================================");
-        Console.WriteLine("КЛИЕНТ ЛОКАЛЬНОЙ LLM OLLAMA");
-        Console.WriteLine("========================================");
+        new("1", "Задание 1. Ollama и модели", ShowModelsAsync),
+        new("2.1", "Задание 2. Клиент REST API - малый пример (факториал)", FactorialDemo.RunAsync),
+        new("2.2", "Задание 2. Клиент REST API - все методы клиента", ClientDemo.RunAsync),
+        new("3", "Задание 3. Системные промпты (пример A)", TasksDemo.TaskAAsync),
+        new("4", "Задание 4. Потоковая генерация (пример C)", TasksDemo.TaskCAsync),
+        new("5.1", "Задание 5. Агент с контекстом (пример B)", TasksDemo.TaskBAsync),
+        new("5.2", "Задание 5. Агенты: помощник, ревьюер и диалог (долго)", AgentsDemo.RunAsync),
+        new("6", "Задание 6. Конвейер агентов (пример D, опциональное)", TasksDemo.TaskDAsync)
+    };
+
+    static async Task Main()
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.InputEncoding = Encoding.Unicode;
+
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("========== ЛР8: клиент локальной LLM Ollama ==========");
+            foreach (var i in Items)
+                Console.WriteLine($"  {i.Key,-4} {i.Title}");
+            Console.WriteLine("  0    Выход");
+            Console.Write("Введи номер и нажми Enter: ");
+
+            var choice = Console.ReadLine()?.Trim().Replace(',', '.');
+            if (choice == null || choice == "0") break;
+
+            var item = Items.FirstOrDefault(i => i.Key == choice);
+            if (item == null)
+            {
+                Console.WriteLine("Нет такого пункта");
+                continue;
+            }
+
+            await RunItemAsync(item);
+
+            Console.WriteLine();
+            Console.Write("--- Конец. Enter - вернуться в меню ---");
+            Console.ReadLine();
+        }
+    }
+
+    static async Task RunItemAsync(Item item)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"=== {item.Title} ===");
         Console.WriteLine();
 
-        var client = new OllamaApiClient();
-
-        // Проверка запущен ли Ollama
         try
         {
-            var models = await client.ListModelsAsync();
-            Console.WriteLine("✓ Подключено к Ollama. Доступные модели:");
-            foreach (var model in models)
-            {
-                Console.WriteLine($"  - {model}");
-            }
-            Console.WriteLine();
+            await item.Run();
         }
         catch (Exception ex)
         {
-            Console.WriteLine("✗ Ошибка подключения к Ollama.");
-            Console.WriteLine($"  {ex.Message}");
-            Console.WriteLine("  Убедитесь, что Ollama запущен на localhost:11434");
-            return;
+            Console.WriteLine($"Ошибка: {ex.Message}");
+            Console.WriteLine("Проверь, что Ollama запущена (localhost:11434)");
         }
+    }
 
-        // ============================================
-        // ЗАДАНИЕ A: Базовая генерация кода
-        // ============================================
+    static async Task ShowModelsAsync()
+    {
+        var models = await new OllamaApiClient().ListModelsAsync();
+        Console.WriteLine("Установленные модели:");
+        foreach (var model in models)
+            Console.WriteLine($"  - {model}");
 
-        Console.WriteLine("=== ЗАДАНИЕ A: Генерация кода ===");
         Console.WriteLine();
-
-        var prompt = "Напишите C# метод для поиска максимального элемента в массиве";
-
-        Console.WriteLine($"Промпт: {prompt}");
-        Console.WriteLine();
-        Console.WriteLine("Ответ:");
-
-        await foreach (var token in client.GenerateStreamAsync(
-            "codellama:7b",
-            prompt,
-            "Вы — эксперт-разработчик на C#. Предоставляйте чистый, эффективный код с комментариями."
-        ))
-        {
-            Console.Write(token);
-        }
-        Console.WriteLine();
-        Console.WriteLine();
-
-        // ============================================
-        // ЗАДАНИЕ B: Интеллектуальный агент
-        // ============================================
-
-        Console.WriteLine("=== ЗАДАНИЕ B: Агент-помощник по коду ===");
-        Console.WriteLine();
-
-        var config = new AgentConfig
-        {
-            Model = "codellama:7b",
-            SystemPrompt = @"Вы — эксперт-разработчик на C#.
-    Предоставляйте краткий, чистый и эффективный код.
-    Всегда включайте комментарии, объясняющие ваш код.
-    Предлагайте лучшие практики и паттерны проектирования, где это уместно.",
-            Temperature = 0.7
-        };
-
-        var assistant = new CodeAssistantAgent(client, config);
-
-        var codePrompt = "Создайте C# класс, реализующий потокобезопасный паттерн Singleton";
-        Console.WriteLine($"Пользователь: {codePrompt}");
-        Console.WriteLine();
-
-        var response = await assistant.ProcessAsync(codePrompt);
-        Console.WriteLine("Ассистент:");
-        Console.WriteLine(response);
-        Console.WriteLine();
-
-        // ============================================
-        // ЗАДАНИЕ C: Потоковая передача с системным промптом
-        // ============================================
-
-        Console.WriteLine("=== ЗАДАНИЕ C: Потоковая передача с системным промптом ===");
-        Console.WriteLine();
-
-        var systemPrompt = @"Вы — полезный ревьювер кода.
-    Анализируйте код на:
-    1. Логические ошибки
-    2. Проблемы производительности
-    3. Нарушения стиля кода
-    4. Уязвимости безопасности
-    Предоставляйте конструктивную обратную связь.";
-
-        var codeReviewPrompt = @"public int CalculateAverage(int[] numbers) {
-        int sum = 0;
-        for (int i = 0; i <= numbers.Length; i++) {
-            sum += numbers[i];
-        }
-        return sum / numbers.Length;
-    }";
-
-        Console.WriteLine("Код для проверки:");
-        Console.WriteLine(codeReviewPrompt);
-        Console.WriteLine();
-
-        Console.WriteLine("Ревью:");
-
-        await foreach (var token in client.GenerateStreamAsync(
-            "deepseek-coder:6.7b",
-            codeReviewPrompt,
-            systemPrompt
-        ))
-        {
-            Console.Write(token);
-        }
-        Console.WriteLine();
-
-        // ============================================
-        // ЗАДАНИЕ D: Конвейер агентов
-        // ============================================
-
-        Console.WriteLine("=== ЗАДАНИЕ D: Конвейер агентов ===");
-        Console.WriteLine();
-
-        var pipelineConfig = new AgentConfig
-        {
-            Model = "codellama:7b",
-            SystemPrompt = "Вы — эксперт по генерации кода."
-        };
-
-        var reviewConfig = new AgentConfig
-        {
-            Model = "deepseek-coder:6.7b",
-            SystemPrompt = "Вы — эксперт по ревью кода."
-        };
-
-        var pipeline = new AgentPipeline();
-        pipeline.AddAgent(new CodeAssistantAgent(client, pipelineConfig));
-        pipeline.AddAgent(new CodeReviewAgent(client, reviewConfig));
-
-        var pipelinePrompt = """
-        Напишите C# метод для вычисления последовательности Фибоначчи с использованием рекурсии.
-        Включите правильную обработку ошибок и документацию.
-        """;
-
-        Console.WriteLine($"Пользователь: {pipelinePrompt}");
-        Console.WriteLine();
-
-        var result = await pipeline.ProcessAsync(pipelinePrompt);
-        Console.WriteLine("Финальный результат:");
-        Console.WriteLine(result);
+        foreach (var need in new[] { "codellama:7b", "deepseek-coder:6.7b" })
+            Console.WriteLine($"{need}: {(models.Contains(need) ? "установлена" : "НЕ найдена, нужно: ollama pull " + need)}");
     }
 }

@@ -90,9 +90,15 @@ public class OllamaApiClient
         var json = JsonSerializer.Serialize(request);
         var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        using var response = await _httpClient.PostAsync(
-            $"{_baseUrl}/api/generate",
-            content,
+        // ResponseHeadersRead: читаем ответ по мере поступления,
+        // а не ждем, пока модель сгенерирует его целиком
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/api/generate")
+        {
+            Content = content
+        };
+        using var response = await _httpClient.SendAsync(
+            message,
+            HttpCompletionOption.ResponseHeadersRead,
             cancellationToken
         );
         response.EnsureSuccessStatusCode();
