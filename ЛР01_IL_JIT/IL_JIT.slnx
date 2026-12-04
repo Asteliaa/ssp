@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="IlAnalysis/IlAnalysis.csproj" />
+  <Project Path="JitResearch/JitResearch.csproj" />
+</Solution>
